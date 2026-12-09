@@ -43,10 +43,12 @@ PORT=3333
 JWT_SECRET=<se entrega por separado>
 JWT_EXPIRES=2h
 CORS_ORIGIN=http://localhost:5173
-PUBLIC_URL=http://localhost:3333
+CLOUDINARY_CLOUD_NAME=<se entrega por separado>
+CLOUDINARY_API_KEY=<se entrega por separado>
+CLOUDINARY_API_SECRET=<se entrega por separado>
 ```
 
-`PUBLIC_URL` es la dirección con la que se arman las URLs de las imágenes subidas. Si se cambia el puerto, hay que cambiarla también.
+Las tres variables `CLOUDINARY_*` son las credenciales del storage de imágenes. Sin ellas la API arranca igual y avisa por consola, pero subir una imagen falla.
 
 Levantar la API:
 
@@ -115,7 +117,7 @@ Base **`AH20232CP1`**, con tres colecciones.
 ```js
 {
   _id: ObjectId(),
-  img: "http://localhost:3333/uploads/eventos-6ab307...jpg",  // direccion, no la imagen
+  img: "https://res.cloudinary.com/.../torneo.jpg",  // la direccion, no la imagen
   nombre: "Copa de Campeones",
   seccion: "torneos",                  // torneos | examenes | seminarios | exhibiciones | entrenamientos
   descripcion: "Jornada deportiva...",
@@ -133,7 +135,7 @@ Base **`AH20232CP1`**, con tres colecciones.
 ```js
 {
   _id: ObjectId(),
-  foto: "http://localhost:3333/uploads/profesores-6ab306...png",
+  foto: "https://res.cloudinary.com/.../profesor.png",
   nombre: "Natalia Ferreira",
   descripcion: "Especializada en entrenamiento físico..."
 }
@@ -141,7 +143,7 @@ Base **`AH20232CP1`**, con tres colecciones.
 
 ### Las imágenes
 
-Las imágenes **no se guardan dentro de la base de datos**. El archivo se sube a `POST /api/uploads`, que lo deja en `back/public/uploads/` y devuelve su dirección; en Mongo queda solo esa dirección.
+Las imágenes **no se guardan dentro de la base de datos**. El archivo se sube a `POST /api/uploads`, que lo manda a **Cloudinary** y devuelve la dirección donde quedó; en Mongo queda solo esa dirección.
 
 Antes se guardaban convertidas a base64 dentro del propio documento, y eso traía tres problemas:
 
@@ -153,9 +155,15 @@ Antes se guardaban convertidas a base64 dentro del propio documento, y eso traí
 
 Además base64 ocupa un 33% más que el archivo original, porque convierte cada 3 bytes en 4 caracteres de texto.
 
-La migración de los datos que ya existían se hizo con `npm run migrar:imagenes`, que guarda una copia de seguridad antes de tocar nada.
+Los datos que ya existían se migraron con scripts de una sola vez, que guardaban una copia de seguridad de las colecciones antes de tocar nada. Una vez cumplida su función se quitaron del repositorio.
 
-> Las imágenes de ejemplo están versionadas en el repositorio para que el proyecto se vea completo al clonarlo. En un proyecto real la carpeta de subidas iría en el `.gitignore` y los archivos vivirían en un servicio externo (S3, Cloudinary), porque el disco de los servidores de hosting se borra en cada despliegue.
+#### Por qué un servicio externo y no una carpeta del servidor
+
+La primera versión guardaba los archivos en `back/public/uploads/` y los servía con `express.static`. Funciona perfecto en local, pero no sobrevive a un despliegue: los hosting gratuitos usan **disco efímero**, y además apagan el servicio tras unos minutos sin uso. Cada reinicio devuelve el disco a su estado original, así que toda imagen subida desde la aplicación desaparecía sola.
+
+Por eso el archivo sale del servidor. Cloudinary además lo sirve por CDN y permite pedir la imagen redimensionada cambiando la URL, cosa que un archivo estático no da.
+
+**Todo el conocimiento de dónde viven las imágenes está en un solo archivo, `back/middlewares/upload.js`.** El resto del backend solo recibe una dirección y la guarda como texto, así que cambiar de storage no toca ni el frontend, ni los controladores, ni el modelo de datos.
 
 ---
 
@@ -213,8 +221,6 @@ parcial2/
 │   ├── services/                  - unica capa que habla con mongo
 │   ├── middlewares/               autenticacion (jwt) y validacion (zod)
 │   ├── schemas/                   esquemas de zod de cada entidad
-│   ├── scripts/                   migrar-imagenes.js, script de una sola vez
-│   ├── public/uploads/            - las imagenes, servidas como archivos estaticos
 │   ├── prueba.http                peticiones de ejemplo para probar la api
 │   └── main.js                    punto de entrada
 │
@@ -292,7 +298,7 @@ GET /api/eventos?seccion=torneos&profesor=<idDelProfesor>
 Se envía como `multipart/form-data` con el archivo en el campo `imagen`. Acepta jpg, png, webp, gif y avif, hasta 5 MB. Responde:
 
 ```json
-{ "url": "http://localhost:3333/uploads/1764891234567-123456789.png" }
+{ "url": "https://res.cloudinary.com/<cuenta>/image/upload/v17.../taekwondo-eventos/abc123.jpg" }
 ```
 
 Esa `url` es la que después se manda en el campo `img` de un evento o `foto` de un profesor.

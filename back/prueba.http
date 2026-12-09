@@ -75,7 +75,7 @@ Content-Type: multipart/form-data; boundary=----limite
 Content-Disposition: form-data; name="imagen"; filename="foto.png"
 Content-Type: image/png
 
-< ./public/uploads/eventos-6ab5d0b7be2fbadbb6073ff5.png
+< ./CAMBIAR_POR_LA_RUTA_DE_UNA_IMAGEN.png
 ------limite--
 
 ### subir sin token -> 401
@@ -86,7 +86,7 @@ Content-Type: multipart/form-data; boundary=----limite
 Content-Disposition: form-data; name="imagen"; filename="foto.png"
 Content-Type: image/png
 
-< ./public/uploads/eventos-6ab5d0b7be2fbadbb6073ff5.png
+< ./CAMBIAR_POR_LA_RUTA_DE_UNA_IMAGEN.png
 ------limite--
 
 ###############################################################
@@ -139,7 +139,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "img": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
+    "img": "PEGAR_LA_URL_QUE_DEVUELVE_UPLOADS",
     "nombre": "Torneo de prueba",
     "seccion": "torneos",
     "descripcion": "Evento creado desde el archivo de peticiones de ejemplo.",
@@ -156,7 +156,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "img": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
+    "img": "PEGAR_LA_URL_QUE_DEVUELVE_UPLOADS",
     "nombre": "Torneo de prueba modificado",
     "seccion": "examenes",
     "descripcion": "Descripcion modificada desde el archivo de peticiones.",
@@ -201,7 +201,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "foto": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
+    "foto": "PEGAR_LA_URL_QUE_DEVUELVE_UPLOADS",
     "nombre": "Profesor de prueba",
     "descripcion": "Profesor creado desde el archivo de peticiones de ejemplo."
 }
@@ -212,7 +212,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "foto": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
+    "foto": "PEGAR_LA_URL_QUE_DEVUELVE_UPLOADS",
     "nombre": "Profesor modificado",
     "descripcion": "Descripcion modificada desde el archivo de peticiones."
 }

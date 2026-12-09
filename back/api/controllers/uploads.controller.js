@@ -1,22 +1,27 @@
+import { guardarEnStorage } from "../../middlewares/upload.js"
+
 // POST /api/uploads
-// recibe un archivo de imagen y devuelve la direccion publica donde quedo guardado
-// el que llama despues manda esa direccion en el campo img del evento o foto del profesor
-const subir = (req, res) => {
+// recibe un archivo de imagen, lo manda al storage y devuelve su direccion
+// el que llama despues usa esa direccion en el campo img de un evento
+// o foto de un profesor
+const subir = async (req, res) => {
     // si multer no dejo nada en req.file es porque no vino ningun archivo
     if (!req.file) {
         return res.status(400).json({ message: "No se recibio ninguna imagen" })
     }
 
-    // armo la direccion completa para que el front la pueda usar tal cual en un <img src>
-    // el front corre en otro puerto, asi que una ruta relativa no le serviria
-    const base = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3333}`
-    const url = `${base}/uploads/${req.file.filename}`
+    try {
+        const resultado = await guardarEnStorage(req.file.buffer)
 
-    res.status(201).json({
-        url,
-        nombre: req.file.filename,
-        tamanio: req.file.size
-    })
+        res.status(201).json({
+            url: resultado.secure_url,
+            nombre: resultado.public_id,
+            tamanio: resultado.bytes
+        })
+    } catch (error) {
+        console.error("fallo la subida al storage:", error.message)
+        res.status(500).json({ message: "No se pudo guardar la imagen" })
+    }
 }
 
 export { subir }

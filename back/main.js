@@ -1,7 +1,7 @@
 import express from "express"
 import cors from "cors"
-import path from "path"
 import { cliente } from "./services/mongo.service.js"
+import { hayStorageConfigurado } from "./middlewares/upload.js"
 
 // rutas de la api rest, es la interfaz principal del backend
 import eventosApiRoutes from "./api/routes/eventos.routes.js"
@@ -18,14 +18,9 @@ app.use(cors({
 }))
 
 // el front manda json con los datos del evento
-// el limite ahora es chico a proposito: las imagenes ya no viajan adentro del json,
+// el limite es chico a proposito: las imagenes no viajan adentro del json,
 // se suben aparte como archivo y lo unico que se guarda es su direccion
 app.use(express.json({ limit: "100kb" }))
-
-// publico la carpeta public tal cual esta en el disco
-// gracias a esto una imagen guardada en public/uploads/foto.jpg
-// se puede pedir desde el navegador como http://localhost:3333/uploads/foto.jpg
-app.use(express.static(path.join(import.meta.dirname, "public")))
 
 app.use(eventosApiRoutes)
 app.use(profesoresApiRoutes)
@@ -42,6 +37,13 @@ app.use((req, res) => {
 cliente.connect()
     .then(() => {
         console.log("mongodb conectado - base:", process.env.DB_NAME)
+
+        // si faltan las credenciales del storage la api arranca igual,
+        // pero subir una imagen va a fallar: mejor avisarlo ahora
+        if (!hayStorageConfigurado()) {
+            console.warn("ATENCION: faltan las variables CLOUDINARY_* en el .env, las subidas de imagenes no van a funcionar")
+        }
+
         app.listen(PORT, () => console.log(`api funcionando en http://localhost:${PORT}`))
     })
     .catch(error => {

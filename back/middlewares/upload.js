@@ -1,37 +1,31 @@
 import multer from "multer"
-import fs from "fs"
-import path from "path"
+import { v2 as cloudinary } from "cloudinary"
 
-// aca se guardan los archivos que suben los administradores
-// es la carpeta que express publica como estatica en main.js
-const CARPETA_SUBIDAS = path.join(import.meta.dirname, "..", "public", "uploads")
+// ============================================================
+// este es el unico archivo que sabe donde se guardan las imagenes
+// el resto del backend solo recibe una direccion y la guarda como texto
+//
+// antes esto escribia en una carpeta del servidor, pero los hosting
+// gratuitos borran el disco cada vez que el servicio se reinicia,
+// asi que las imagenes subidas se perdian solas
+// ============================================================
 
-// si la carpeta no existe la creo al arrancar
-// pasa siempre que alguien clona el repo, porque git no versiona carpetas vacias
-fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true })
-
-// los unicos tipos de archivo que acepto
-const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]
-
-// cinco megas es mas que suficiente para una foto de un evento
-const TAMANIO_MAXIMO = 5 * 1024 * 1024
-
-// le digo a multer donde dejar el archivo y con que nombre
-const almacenamiento = multer.diskStorage({
-    destination: (req, archivo, cb) => cb(null, CARPETA_SUBIDAS),
-
-    filename: (req, archivo, cb) => {
-        // nunca uso el nombre original tal cual: dos personas pueden subir "foto.jpg"
-        // y el segundo pisaria al primero. ademas el nombre original puede traer
-        // caracteres raros o intentar escaparse de la carpeta con ../
-        const extension = path.extname(archivo.originalname).toLowerCase()
-        const unico = Date.now() + "-" + Math.round(Math.random() * 1e9)
-
-        cb(null, unico + extension)
-    }
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true
 })
 
-// filtro que corre antes de escribir el archivo en el disco
+// todas las imagenes del proyecto van a esta carpeta dentro de cloudinary,
+// asi no se mezclan con las de otros proyectos de la misma cuenta
+const CARPETA = "taekwondo-eventos"
+
+const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]
+
+// cinco megas es mas que suficiente para la foto de un evento
+const TAMANIO_MAXIMO = 5 * 1024 * 1024
+
 const filtro = (req, archivo, cb) => {
     if (TIPOS_PERMITIDOS.includes(archivo.mimetype)) {
         cb(null, true)
@@ -40,13 +34,33 @@ const filtro = (req, archivo, cb) => {
     }
 }
 
-// el middleware listo para usar en la ruta
-// single("imagen") significa que espero un solo archivo en el campo "imagen"
-export const subirImagen = multer({
-    storage: almacenamiento,
+// memoryStorage: el archivo nunca toca el disco del servidor
+// queda en memoria el rato que tarda en viajar a cloudinary
+// por eso el limite de tamanio es importante, si no cualquiera podria llenar la ram
+const subirImagen = multer({
+    storage: multer.memoryStorage(),
     fileFilter: filtro,
     limits: { fileSize: TAMANIO_MAXIMO }
 }).single("imagen")
+
+// manda el archivo a cloudinary y devuelve la direccion donde quedo
+//
+// uso upload_stream y no upload porque lo que tengo es un buffer en memoria,
+// no la ruta de un archivo en el disco. upload_stream no devuelve promesa,
+// avisa por callback, asi que lo envuelvo para poder usarlo con await
+export function guardarEnStorage(buffer) {
+    return new Promise((resolve, reject) => {
+        const envio = cloudinary.uploader.upload_stream(
+            { folder: CARPETA, resource_type: "image" },
+            (error, resultado) => {
+                if (error) return reject(error)
+                resolve(resultado)
+            }
+        )
+
+        envio.end(buffer)
+    })
+}
 
 // multer avisa de sus errores tirando una excepcion, no con el next(err) de siempre
 // este wrapper los traduce a respuestas json con el codigo que corresponde
@@ -62,4 +76,12 @@ export function subirImagenConErrores(req, res, next) {
     })
 }
 
-export { CARPETA_SUBIDAS }
+// aviso temprano si falta configurar las credenciales
+// es mejor enterarse al arrancar que cuando alguien intenta subir una foto
+export function hayStorageConfigurado() {
+    return Boolean(
+        process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    )
+}
