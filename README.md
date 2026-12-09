@@ -10,6 +10,24 @@ Alumna: **Karen Apaza Flores**
 
 ---
 
+## Probar la aplicación publicada
+
+| | |
+|---|---|
+| **Aplicación** | https://taekwondo-eventos.vercel.app |
+| **API** | https://taekwondo-eventos.onrender.com/api/eventos |
+
+Para entrar se puede usar cualquiera de estas dos cuentas, que muestran pantallas distintas:
+
+| Rol | Email | Contraseña | Qué ve |
+|---|---|---|---|
+| **Administrador** | `demo.admin@chonghong.com` | `Demo.Admin2026` | El BackOffice completo: tabla de eventos y de profesores, con alta, edición y baja |
+| **Usuario** | `demo.user@chonghong.com` | `Demo.User2026` | El FrontOffice: la cartelera de eventos en tarjetas, sin opciones de administración |
+
+> **La primera carga puede tardar unos 40 segundos.** El backend está en el plan gratuito de Render, que apaga el servicio después de 15 minutos sin tráfico y lo vuelve a encender cuando llega un pedido. A partir de ahí responde con normalidad.
+
+---
+
 ## Stack
 
 | | |
