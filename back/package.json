@@ -4,8 +4,8 @@
   "description": "API REST de eventos de taekwondo - Parcial 2 Aplicaciones Hibridas",
   "main": "main.js",
   "scripts": {
-    "dev": "nodemon --env-file=.env main.js",
-    "start": "node --env-file=.env main.js"
+    "dev": "nodemon --env-file-if-exists=.env main.js",
+    "start": "node --env-file-if-exists=.env main.js"
   },
   "keywords": [],
   "author": "Karen Apaza Flores",
@@ -26,5 +26,8 @@
   },
   "allowScripts": {
     "bcrypt@6.0.0": true
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }
