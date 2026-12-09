@@ -3,17 +3,20 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useApiEventos } from '../../services/eventos.service'
 import { useApiProfesores } from '../../services/profesores.service'
+import { useApiUploads } from '../../services/uploads.service'
 import { useValidacion } from '../../hooks/useValidacion'
 import { eventosSchema } from '../../schemas/eventos'
 
 export default function EventosNuevo() {
     const [profesores, setProfesores] = useState([])
     const [imagen, setImagen] = useState("")
+    const [subiendo, setSubiendo] = useState(false)
     const [errorApi, setErrorApi] = useState("")
     const navigate = useNavigate()
 
     const { createEvento } = useApiEventos()
     const { getProfesores } = useApiProfesores()
+    const { subirImagen } = useApiUploads()
     const { errores, validar } = useValidacion(eventosSchema)
 
     useEffect(() => {
@@ -22,17 +25,23 @@ export default function EventosNuevo() {
             .catch(error => console.log(error))
     }, [])
 
-    const handleImagen = (e) => {
+    // antes esto convertia el archivo a base64 y lo mandaba adentro del json
+    // ahora lo sube al backend, que lo guarda como archivo y devuelve su direccion
+    // lo que viaja despues en el formulario es solo esa direccion
+    const handleImagen = async (e) => {
         const archivo = e.target.files[0]
+        if (!archivo) return
 
-        if (archivo) {
-            const lector = new FileReader()
+        try {
+            setErrorApi("")
+            setSubiendo(true)
 
-            lector.onload = (e) => {
-                setImagen(e.target.result)
-            }
-
-            lector.readAsDataURL(archivo)
+            const url = await subirImagen(archivo)
+            setImagen(url)
+        } catch (error) {
+            setErrorApi(error.message)
+        } finally {
+            setSubiendo(false)
         }
     }
 
@@ -97,12 +106,20 @@ export default function EventosNuevo() {
 
                                 <div className="border rounded p-2 text-center mb-2 evento-nuevo-contenedor-imagen">
 
-                                    <img
-                                        id="vistaImagen"
-                                        className="img-fluid rounded evento-nuevo-imagen"
-                                        src={imagen}
-                                        alt="Vista previa del evento"
-                                    />
+                                    {/* mientras no haya imagen no dibujo la etiqueta img:
+                                        un src vacio hace que el navegador vuelva a pedir la pagina */}
+                                    {imagen ? (
+                                        <img
+                                            id="vistaImagen"
+                                            className="img-fluid rounded evento-nuevo-imagen"
+                                            src={imagen}
+                                            alt="Vista previa del evento"
+                                        />
+                                    ) : (
+                                        <span className="text-muted small">
+                                            {subiendo ? 'Subiendo imagen...' : 'Todavia no elegiste una imagen'}
+                                        </span>
+                                    )}
 
                                 </div>
 
@@ -276,6 +293,7 @@ export default function EventosNuevo() {
                                 <button
                                     type="submit"
                                     className="btn btn-primary mt-2"
+                                    disabled={subiendo}
                                 >
                                     Guardar
                                 </button>

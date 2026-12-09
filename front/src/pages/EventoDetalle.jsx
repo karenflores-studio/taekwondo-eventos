@@ -2,25 +2,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useApiEventos } from '../services/eventos.service'
-import { useApiProfesores } from '../services/profesores.service'
 
 export default function EventoDetalle() {
     const { id } = useParams()
     const [evento, setEvento] = useState(null)
 
     const { getEventoById } = useApiEventos()
-    const { getProfesorById } = useApiProfesores()
 
     useEffect(() => {
-        // pido el evento por su id y despues el profesor que lo dicta
+        // un solo pedido: la api devuelve el evento con el profesor ya adentro
+        // antes aca habia un segundo viaje al servidor para traer al profesor por su id,
+        // ahora esa union la resuelve mongo con un $lookup del lado del backend
         getEventoById(id)
-            .then(async eventoEncontrado => {
-                const profesor = eventoEncontrado.profesorId
-                    ? await getProfesorById(eventoEncontrado.profesorId)
-                    : null
-
-                setEvento({ ...eventoEncontrado, profesor })
-            })
+            .then(eventoEncontrado => setEvento(eventoEncontrado))
             .catch(error => console.log(error))
     }, [id])
 

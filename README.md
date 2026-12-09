@@ -43,7 +43,10 @@ PORT=3333
 JWT_SECRET=<se entrega por separado>
 JWT_EXPIRES=2h
 CORS_ORIGIN=http://localhost:5173
+PUBLIC_URL=http://localhost:3333
 ```
+
+`PUBLIC_URL` es la dirección con la que se arman las URLs de las imágenes subidas. Si se cambia el puerto, hay que cambiarla también.
 
 Levantar la API:
 
@@ -112,7 +115,7 @@ Base **`AH20232CP1`**, con tres colecciones.
 ```js
 {
   _id: ObjectId(),
-  img: "data:image/jpeg;base64,...",   // la imagen se sube desde el formulario
+  img: "http://localhost:3333/uploads/eventos-6ab307...jpg",  // direccion, no la imagen
   nombre: "Copa de Campeones",
   seccion: "torneos",                  // torneos | examenes | seminarios | exhibiciones | entrenamientos
   descripcion: "Jornada deportiva...",
@@ -130,11 +133,31 @@ Base **`AH20232CP1`**, con tres colecciones.
 ```js
 {
   _id: ObjectId(),
-  foto: "data:image/png;base64,...",
+  foto: "http://localhost:3333/uploads/profesores-6ab306...png",
   nombre: "Natalia Ferreira",
   descripcion: "Especializada en entrenamiento físico..."
 }
 ```
+
+### Las imágenes
+
+Las imágenes **no se guardan dentro de la base de datos**. El archivo se sube a `POST /api/uploads`, que lo deja en `back/public/uploads/` y devuelve su dirección; en Mongo queda solo esa dirección.
+
+Antes se guardaban convertidas a base64 dentro del propio documento, y eso traía tres problemas:
+
+| | base64 en la base | archivo + URL |
+|---|---|---|
+| Peso de las dos colecciones | 354 KB | **2.9 KB** |
+| Caché del navegador | imposible: la imagen es texto dentro de un JSON, se baja entera en cada pedido | la imagen se baja una vez y después responde `304 Not Modified` |
+| Listado de eventos | arrastra todas las imágenes aunque solo se muestren miniaturas | manda solo direcciones |
+
+Además base64 ocupa un 33% más que el archivo original, porque convierte cada 3 bytes en 4 caracteres de texto.
+
+La migración de los datos que ya existían se hizo con `npm run migrar:imagenes`, que guarda una copia de seguridad antes de tocar nada.
+
+> Las imágenes de ejemplo están versionadas en el repositorio para que el proyecto se vea completo al clonarlo. En un proyecto real la carpeta de subidas iría en el `.gitignore` y los archivos vivirían en un servicio externo (S3, Cloudinary), porque el disco de los servidores de hosting se borra en cada despliegue.
+
+---
 
 ### La relación
 
@@ -155,6 +178,27 @@ Se eligió **referenciar** y no embeber porque un profesor existe por sí mismo 
 
 Como protección de la integridad, **no se permite eliminar un profesor que tenga eventos asociados**: la API responde `409` para que esos eventos no queden apuntando a alguien que ya no existe.
 
+**La relación se resuelve del lado del servidor.** El evento guarda únicamente el `profesorId`, pero al leerlo la API devuelve también los datos del profesor, unidos con `$lookup` (el equivalente al `JOIN` de SQL):
+
+```js
+db.collection("eventos").aggregate([
+    { $match: filtro },
+    {
+        $lookup: {
+            from: "profesores",        // de qué colección traigo
+            localField: "profesorId",  // qué campo tengo yo
+            foreignField: "_id",       // con cuál lo comparo del otro lado
+            as: "profesor"             // dónde lo pego
+        }
+    },
+    { $unwind: { path: "$profesor", preserveNullAndEmptyArrays: true } }
+])
+```
+
+Antes el frontend hacía **dos viajes** al servidor para mostrar un detalle: uno para el evento y otro para el profesor. Ahora hace uno solo. En el listado la diferencia es mayor: mostrar el nombre del profesor en cada fila habría costado un pedido por fila (el problema **N+1**), y ahora no cuesta nada.
+
+El listado trae el profesor resumido (`nombre` y `foto`) y el detalle lo trae completo, para no mandar la descripción de cada profesor repetida en todas las filas de la tabla.
+
 ---
 
 ## Estructura del proyecto
@@ -169,6 +213,8 @@ parcial2/
 │   ├── services/                  - unica capa que habla con mongo
 │   ├── middlewares/               autenticacion (jwt) y validacion (zod)
 │   ├── schemas/                   esquemas de zod de cada entidad
+│   ├── scripts/                   migrar-imagenes.js, script de una sola vez
+│   ├── public/uploads/            - las imagenes, servidas como archivos estaticos
 │   ├── prueba.http                peticiones de ejemplo para probar la api
 │   └── main.js                    punto de entrada
 │
@@ -223,8 +269,8 @@ Todas las respuestas son JSON. Base: `http://localhost:3333`
 
 | Método | Endpoint | Protegido | Descripción |
 |---|---|---|---|
-| `GET` | `/api/eventos` | — | Lista todos, acepta filtros |
-| `GET` | `/api/eventos/:id` | — | Trae uno |
+| `GET` | `/api/eventos` | — | Lista todos con su profesor, acepta filtros |
+| `GET` | `/api/eventos/:id` | — | Trae uno con su profesor |
 | `POST` | `/api/eventos` | 🔒 admin | Crea |
 | `PUT` | `/api/eventos/:id` | 🔒 admin | Modifica |
 | `DELETE` | `/api/eventos/:id` | 🔒 admin | Elimina |
@@ -236,6 +282,20 @@ GET /api/eventos?seccion=torneos
 GET /api/eventos?profesor=<idDelProfesor>
 GET /api/eventos?seccion=torneos&profesor=<idDelProfesor>
 ```
+
+### Imágenes
+
+| Método | Endpoint | Protegido | Descripción |
+|---|---|---|---|
+| `POST` | `/api/uploads` | 🔒 admin | Sube una imagen y devuelve su dirección |
+
+Se envía como `multipart/form-data` con el archivo en el campo `imagen`. Acepta jpg, png, webp, gif y avif, hasta 5 MB. Responde:
+
+```json
+{ "url": "http://localhost:3333/uploads/1764891234567-123456789.png" }
+```
+
+Esa `url` es la que después se manda en el campo `img` de un evento o `foto` de un profesor.
 
 ### Profesores
 
@@ -308,4 +368,10 @@ La validación del frontend es por comodidad de quien usa la aplicación: **la q
 
 **Estados de carga.** Las listas manejan tres estados (`loading`, `ready`, `error`) con componentes separados, así se distingue "está cargando" de "no hay datos" y de "falló la consulta".
 
-**Borrado lógico de eventos.** Los eventos se marcan con `eliminado` en lugar de borrarse, así se pueden recuperar.
+**Borrado lógico de eventos.** `DELETE /api/eventos/:id` no borra el documento: le pone `eliminado: true`. El evento desaparece del listado, de los filtros y de los eventos del profesor, y pedirlo por su id devuelve `404`, pero sigue en la base y se puede recuperar. Su imagen tampoco se borra del disco, justamente porque el evento es recuperable.
+
+El filtro se escribe como `{ eliminado: { $ne: true } }` y no como `{ eliminado: false }`, para que también entren los documentos viejos que todavía no tienen el campo.
+
+Un evento borrado **no bloquea** la eliminación de su profesor: `getEventosByProfesor` aplica el mismo filtro. Si no, un evento borrado hace meses dejaría a ese profesor imposible de eliminar para siempre.
+
+Los **profesores sí se borran físicamente**, y es a propósito: solo se pueden eliminar cuando no tienen ningún evento asociado (si no, la API responde `409`), así que no hay nada que pueda quedar apuntando a un profesor inexistente.

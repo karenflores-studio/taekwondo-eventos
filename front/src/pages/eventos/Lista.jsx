@@ -7,7 +7,7 @@ import EventoFila from '../../components/eventos/EventoFila'
 import TablaCargando from '../../components/TablaCargando'
 import TablaError from '../../components/TablaError'
 
-const COLUMNAS = 8
+const COLUMNAS = 9
 
 export default function Eventos() {
     const [eventos, setEventos] = useState([])
@@ -169,6 +169,7 @@ export default function Eventos() {
                                 <th>Horario</th>
                                 <th className="nombre-evento">Lugar</th>
                                 <th>Tipo de evento</th>
+                                <th>Profesor</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>

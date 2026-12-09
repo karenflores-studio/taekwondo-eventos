@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useApiProfesores } from '../../services/profesores.service'
+import { useApiUploads } from '../../services/uploads.service'
 import { useValidacion } from '../../hooks/useValidacion'
 import { profesoresSchema } from '../../schemas/profesores'
 
@@ -16,9 +17,11 @@ export default function Editar() {
     })
 
     const [vistaFoto, setVistaFoto] = useState('')
+    const [subiendo, setSubiendo] = useState(false)
     const [errorApi, setErrorApi] = useState('')
 
     const { getProfesorById, updateProfesor } = useApiProfesores()
+    const { subirImagen } = useApiUploads()
     const { errores, validar } = useValidacion(profesoresSchema)
 
     useEffect(() => {
@@ -31,21 +34,23 @@ export default function Editar() {
             .catch(error => setErrorApi(error.message))
     }, [id])
 
-    const handleFoto = (e) => {
+    // antes esto convertia el archivo a base64 y lo mandaba adentro del json
+    // ahora lo sube al backend, que lo guarda como archivo y devuelve su direccion
+    const handleFoto = async (e) => {
         const archivo = e.target.files[0]
+        if (!archivo) return
 
-        if (archivo) {
-            const lector = new FileReader()
+        try {
+            setErrorApi('')
+            setSubiendo(true)
 
-            lector.onload = (e) => {
-                setVistaFoto(e.target.result)
-                setProfesor({
-                    ...profesor,
-                    foto: e.target.result
-                })
-            }
-
-            lector.readAsDataURL(archivo)
+            const url = await subirImagen(archivo)
+            setVistaFoto(url)
+            setProfesor({ ...profesor, foto: url })
+        } catch (error) {
+            setErrorApi(error.message)
+        } finally {
+            setSubiendo(false)
         }
     }
 
@@ -151,6 +156,7 @@ export default function Editar() {
                                 <button
                                     type="submit"
                                     className="btn btn-primary flex-grow-1"
+                                    disabled={subiendo}
                                 >
                                     Guardar cambios
                                 </button>

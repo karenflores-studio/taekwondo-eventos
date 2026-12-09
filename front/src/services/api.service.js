@@ -48,3 +48,45 @@ export async function call(uri, method = "GET", body = undefined) {
 
     return await respuesta.json()
 }
+
+// sube un archivo al backend y devuelve la respuesta con la direccion donde quedo
+//
+// no uso call() porque un archivo no se puede mandar como json:
+// viaja en un FormData, que es el formato multipart de los formularios de toda la vida
+//
+// importante: aca NO pongo el Content-Type a mano
+// el navegador lo arma solo y le agrega el separador que necesita el servidor
+// para saber donde empieza y donde termina cada parte del envio
+export async function upload(uri, archivo, campo = "imagen") {
+    const usuario = JSON.parse(localStorage.getItem("usuario"))
+
+    const datos = new FormData()
+    datos.append(campo, archivo)
+
+    const headers = {}
+
+    if (usuario?.token) {
+        headers.Authorization = "Bearer " + usuario.token
+    }
+
+    const respuesta = await fetch(API_URL + uri, {
+        method: "POST",
+        headers: headers,
+        body: datos
+    })
+
+    if (!respuesta.ok) {
+        let mensaje = "No se pudo subir la imagen"
+
+        try {
+            const error = await respuesta.json()
+            if (error.message) mensaje = error.message
+        } catch {
+            // si la respuesta no era json me quedo con el mensaje generico
+        }
+
+        throw new Error(mensaje)
+    }
+
+    return await respuesta.json()
+}

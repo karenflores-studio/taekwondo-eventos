@@ -23,6 +23,23 @@ export default function EventoFila({ eventos, esAdmin }) {
 
                     <td>{evento.seccion}</td>
 
+                    {/* el profesor viene adentro del evento, resuelto por la api con $lookup
+                        antes esta columna hubiera costado un pedido extra por cada fila */}
+                    <td>
+                        {evento.profesor ? (
+                            <div className="d-flex align-items-center gap-2 profesor-celda">
+                                <img
+                                    src={evento.profesor.foto}
+                                    alt={evento.profesor.nombre}
+                                    className="profesor-miniatura"
+                                />
+                                <span>{evento.profesor.nombre}</span>
+                            </div>
+                        ) : (
+                            <span className="text-muted">Sin asignar</span>
+                        )}
+                    </td>
+
                     <td>
                         <div className="d-flex gap-1">
                             <Link

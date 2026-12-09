@@ -60,10 +60,41 @@ Content-Type: application/json
 }
 
 ###############################################################
+### SUBIDA DE IMAGENES
+###############################################################
+
+### subir una imagen -> 201 con la direccion donde quedo guardada
+### esa direccion es la que despues se manda en el campo img o foto
+### ojo: REST Client manda el archivo que este en la ruta de abajo,
+### cambiala por una imagen que tengas a mano
+POST {{baseUrl}}/uploads
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----limite
+
+------limite
+Content-Disposition: form-data; name="imagen"; filename="foto.png"
+Content-Type: image/png
+
+< ./public/uploads/eventos-6ab5d0b7be2fbadbb6073ff5.png
+------limite--
+
+### subir sin token -> 401
+POST {{baseUrl}}/uploads
+Content-Type: multipart/form-data; boundary=----limite
+
+------limite
+Content-Disposition: form-data; name="imagen"; filename="foto.png"
+Content-Type: image/png
+
+< ./public/uploads/eventos-6ab5d0b7be2fbadbb6073ff5.png
+------limite--
+
+###############################################################
 ### EVENTOS
 ###############################################################
 
 ### traer todos
+### cada evento viene con el objeto profesor adentro, resuelto con $lookup
 GET {{baseUrl}}/eventos
 
 ### filtrar por seccion
@@ -108,7 +139,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "img": "https://picsum.photos/seed/evento/400/225",
+    "img": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
     "nombre": "Torneo de prueba",
     "seccion": "torneos",
     "descripcion": "Evento creado desde el archivo de peticiones de ejemplo.",
@@ -125,7 +156,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "img": "https://picsum.photos/seed/evento/400/225",
+    "img": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
     "nombre": "Torneo de prueba modificado",
     "seccion": "examenes",
     "descripcion": "Descripcion modificada desde el archivo de peticiones.",
@@ -137,6 +168,8 @@ Authorization: Bearer {{token}}
 }
 
 ### eliminar un evento -> 200
+### es borrado logico: el documento se queda en la base con eliminado = true
+### despues de esto, pedirlo por su id devuelve 404
 DELETE {{baseUrl}}/eventos/PEGAR_ID_EVENTO
 Authorization: Bearer {{token}}
 
@@ -168,7 +201,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "foto": "https://picsum.photos/seed/profesor/300/300",
+    "foto": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
     "nombre": "Profesor de prueba",
     "descripcion": "Profesor creado desde el archivo de peticiones de ejemplo."
 }
@@ -179,7 +212,7 @@ Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "foto": "https://picsum.photos/seed/profesor/300/300",
+    "foto": "http://localhost:3333/uploads/PEGAR_NOMBRE_DEVUELTO_POR_UPLOADS.png",
     "nombre": "Profesor modificado",
     "descripcion": "Descripcion modificada desde el archivo de peticiones."
 }
@@ -196,6 +229,24 @@ Authorization: Bearer {{token}}
 ###############################################################
 ### OTROS
 ###############################################################
+
+### mandar una imagen en base64 -> 400
+### antes esto se aceptaba y era lo que inflaba la base de datos
+POST {{baseUrl}}/eventos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "img": "data:image/png;base64,iVBORw0KGgo",
+    "nombre": "Evento con imagen en base64",
+    "seccion": "torneos",
+    "descripcion": "Tiene que fallar con 400 porque img ya no acepta base64.",
+    "lugar": "Gimnasio municipal",
+    "fecha": "2026-12-20",
+    "horario": "10:30",
+    "link": "https://ejemplo.com/inscripcion",
+    "profesorId": "PEGAR_ID_PROFESOR"
+}
 
 ### endpoint que no existe -> 404 en json
 GET {{baseUrl}}/loquesea

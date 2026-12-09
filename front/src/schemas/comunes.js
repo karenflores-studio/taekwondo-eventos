@@ -12,15 +12,11 @@ export const SECCIONES = [
 
 export const SLUGS_SECCIONES = SECCIONES.map(s => s.slug)
 
-// las imagenes se suben desde el formulario y viajan como data:image/...;base64,...
-// tambien acepto una direccion de internet
+// el formulario primero sube el archivo a la api, que lo guarda en el disco
+// y devuelve su direccion. lo que se valida aca es esa direccion, no la imagen
+// tiene que coincidir con el mismo esquema del backend
 export const imagenSchema = z.string("La imagen es requerida")
-    .refine(
-        valor =>
-            /^data:image\/[a-zA-Z+.-]+;base64,/.test(valor) ||
-            /^https?:\/\//.test(valor),
-        { error: "Tenes que elegir una imagen" }
-    )
+    .regex(/^https?:\/\//, "Tenes que elegir una imagen")
 
 export const idSchema = z.string("Tenes que elegir un profesor")
     .regex(/^[0-9a-fA-F]{24}$/, "Tenes que elegir un profesor")
