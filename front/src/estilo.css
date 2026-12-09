@@ -433,3 +433,21 @@ nav {
     border-radius: 50%;
     flex-shrink: 0;
 }
+
+
+/* ---------- 15. ficha del profesor en su pagina de eventos ---------- */
+
+/* esta foto no esta dentro de una tabla, asi que no choca
+   con la regla .table td img que fija 92x62 */
+.profesor-ficha {
+    width: 86px;
+    height: 86px;
+    object-fit: cover;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* para que la columna de acciones no se achique y parta los botones */
+.acciones-celda {
+    white-space: nowrap;
+}

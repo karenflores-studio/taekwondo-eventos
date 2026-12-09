@@ -15,17 +15,24 @@ export default function ProfesorFila({ profesores }) {
                     <td>{profesor.descripcion}</td>
 
                     <td>
-                        <div className="d-flex gap-1">
+                        <div className="d-flex gap-1 acciones-celda">
+                            <Link
+                                to={`/profesores/${profesor._id}/eventos`}
+                                className="btn btn-primary btn-sm text-nowrap"
+                            >
+                                Ver eventos
+                            </Link>
+
                             <Link
                                 to={`/profesores/editar/${profesor._id}`}
-                                className="btn btn-warning btn-sm"
+                                className="btn btn-warning btn-sm text-nowrap"
                             >
                                 Editar
                             </Link>
 
                             <Link
                                 to={`/profesores/eliminar/${profesor._id}`}
-                                className="btn btn-danger btn-sm"
+                                className="btn btn-danger btn-sm text-nowrap"
                             >
                                 Borrar
                             </Link>

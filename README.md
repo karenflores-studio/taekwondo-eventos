@@ -182,7 +182,9 @@ Relación **1 a N por referencia**: un profesor dicta muchos eventos, y cada eve
       1                                   N
 ```
 
-Se eligió **referenciar** y no embeber porque un profesor existe por sí mismo aunque todavía no tenga eventos asignados, y sus datos no se repiten en cada evento. La API expone esa relación en `GET /api/profesores/:id/eventos`.
+Se eligió **referenciar** y no embeber porque un profesor existe por sí mismo aunque todavía no tenga eventos asignados, y sus datos no se repiten en cada evento. La API expone esa relación en `GET /api/profesores/:id/eventos`, que en una sola respuesta devuelve `{ profesor, total, eventos }`.
+
+La relación se puede recorrer en los dos sentidos desde la interfaz: en el detalle de un evento se ven los datos de su profesor, y en la lista de profesores el botón **Ver eventos** abre `/profesores/:id/eventos`, la pantalla que lista todos los eventos asignados a ese profesor.
 
 Como protección de la integridad, **no se permite eliminar un profesor que tenga eventos asociados**: la API responde `409` para que esos eventos no queden apuntando a alguien que ya no existe.
 

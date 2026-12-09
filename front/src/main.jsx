@@ -26,6 +26,7 @@ import EventosDetalle from './pages/eventos/Detalle.jsx'
 
 // abm de profesores, para administradores
 import ProfesoresLista from './pages/profesores/Lista.jsx'
+import ProfesoresEventos from './pages/profesores/Eventos.jsx'
 import ProfesoresNuevo from './pages/profesores/Nuevo.jsx'
 import ProfesoresEditar from './pages/profesores/Editar.jsx'
 import ProfesoresEliminar from './pages/profesores/Eliminar.jsx'
@@ -55,6 +56,7 @@ const router = createBrowserRouter([
             { path: 'eventos/eliminar/:id', element: <ProtectedRoute roles={['admin']} element={<EventosEliminar />} /> },
 
             { path: 'profesores', element: <ProtectedRoute roles={['admin']} element={<ProfesoresLista />} /> },
+            { path: 'profesores/:id/eventos', element: <ProtectedRoute roles={['admin']} element={<ProfesoresEventos />} /> },
             { path: 'profesores/nuevo', element: <ProtectedRoute roles={['admin']} element={<ProfesoresNuevo />} /> },
             { path: 'profesores/editar/:id', element: <ProtectedRoute roles={['admin']} element={<ProfesoresEditar />} /> },
             { path: 'profesores/eliminar/:id', element: <ProtectedRoute roles={['admin']} element={<ProfesoresEliminar />} /> }
